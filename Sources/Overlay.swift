@@ -135,7 +135,10 @@ final class MissionControlOverlay {
                   let bounds = info[kCGWindowBounds as String] as? [String: Any],
                   let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
                   area.contains(CGPoint(x: rect.midX, y: rect.midY)), rect.midY < area.minY + area.height * 0.3,
-                  rect.width < area.width / 2, (10...40).contains(rect.height - rect.width * area.height / area.width)
+                  rect.width < area.width / 2,
+                  // The label strip scales with the item, about an eighth of its width: 22pt under a
+                  // 190pt thumbnail, 8pt under a 64pt one when a small screen holds many spaces.
+                  (rect.width * 0.06...rect.width * 0.25).contains(rect.height - rect.width * area.height / area.width)
             else { continue }
             rows[layer, default: []].append(rect)
         }
@@ -151,6 +154,8 @@ final class MissionControlOverlay {
     /// Opened from a desktop, the Spaces bar starts as a centred row of names with no windows of
     /// their own; only the bar's window, a short one, says so. The row's layout follows from the
     /// text: 13pt semibold, 11pt of padding either side, 3pt apart. Returns each name's pill.
+    /// On a small screen the row stops about 80pt short of either edge, and names that don't fit
+    /// are cut ("Deskto…") to one shared width, as narrow as it takes; shorter ones keep theirs.
     private static func spaceBarLabels(in area: CGRect, names: [String]) -> [CGRect]? {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         let bars = list.compactMap { info -> CGRect? in
@@ -164,7 +169,17 @@ final class MissionControlOverlay {
         }
         guard let bar = bars.first, bar.height < 120 else { return nil }
         let font = NSFont.systemFont(ofSize: 13, weight: .semibold)
-        let widths = names.map { ($0 as NSString).size(withAttributes: [.font: font]).width + 22 }
+        var widths = names.map { ($0 as NSString).size(withAttributes: [.font: font]).width + 22 }
+        let room = area.width - 166 - 3 * CGFloat(widths.count - 1)
+        if widths.reduce(0, +) > room {
+            var cap = room / CGFloat(widths.count)
+            for _ in widths.indices {
+                let short = widths.filter { $0 < cap }
+                guard !short.isEmpty, short.count < widths.count else { break }
+                cap = (room - short.reduce(0, +)) / CGFloat(widths.count - short.count)
+            }
+            widths = widths.map { min($0, cap) }
+        }
         var x = area.midX - (widths.reduce(0, +) + 3 * CGFloat(widths.count - 1)) / 2
         return widths.map { width in
             defer { x += width + 3 }

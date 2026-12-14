@@ -76,6 +76,14 @@ func draw(size: Int) -> Data {
     context.fill(CGRect(x: 212, y: 672, width: 600, height: 34))
     context.restoreGState()
 
+    // Neighbouring spaces' labels peek out either side, each in its own colour.
+    for (x, top, bottom) in [(186.0, color(0.45, 0.78, 1.0), color(0.18, 0.52, 0.98)),
+                             (598.0, color(0.55, 0.92, 0.55), color(0.20, 0.70, 0.36))] {
+        let side = rounded(CGRect(x: x, y: 272, width: 240, height: 106), 53)
+        fill(side, top: top, bottom: bottom, shadow: (-10, 22, 0.4))
+        rimLight(side, alpha: 0.5)
+    }
+
     // The name label, clipped onto the front desktop's lower edge.
     let pill = rounded(CGRect(x: 292, y: 250, width: 440, height: 150), 75)
     fill(pill, top: color(1.0, 0.72, 0.24), bottom: color(1.0, 0.44, 0.15), shadow: (-14, 30, 0.45))
