@@ -30,6 +30,7 @@ final class PanelController {
     private let panel: SwitcherPanel
     private let hosting: NSHostingView<PanelView>
     private let onPick: (Space) -> Void
+    private var shownAt = Date.distantPast
 
     var isVisible: Bool { panel.isVisible }
 
@@ -68,9 +69,16 @@ final class PanelController {
                              y: screen.frame.midY - size.height / 2 + screen.frame.height * 0.08)
         panel.setFrame(NSRect(origin: origin, size: size), display: true)
         panel.makeKeyAndOrderFront(nil)
+        shownAt = Date()
         if renaming, store.spaces.indices.contains(model.selection) {
             beginRename(store.spaces[model.selection])
         }
+    }
+
+    /// Leaving the space closes the switcher, unless it was opened during the slide there:
+    /// the notification lands after the animation, and would close a ⌘0 pressed mid-switch.
+    func spaceChanged() {
+        if Date().timeIntervalSince(shownAt) > 1 { hide() }
     }
 
     func hide() {

@@ -60,10 +60,12 @@ final class Switcher {
     }
 
     /// Focus the frontmost app on the space we just arrived at.
+    /// Leaves focus alone if another window of ours took it meanwhile (⌘0 pressed mid-switch).
     private func handOff(_ space: Space) {
         let front = frontmostApp(on: space.id)
+        let stillOurs = NSApp.keyWindow.map { $0 === anchor } ?? true
         anchor.orderOut(nil)
-        front?.activate()
+        if stillOurs { front?.activate() }
     }
 
     private func frontmostApp(on spaceID: UInt64) -> NSRunningApplication? {

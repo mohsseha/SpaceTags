@@ -124,9 +124,11 @@ final class MissionControlOverlay {
     /// Since macOS 27 Mission Control belongs to WindowManager, which gives every space in the
     /// Spaces bar a window of its own: a thumbnail with the label beneath. Returns those windows
     /// left to right in global top-left coordinates, or nil unless there is one per space.
+    /// With many spaces the bar magnifies like the Dock: the item under the pointer and its
+    /// neighbours grow and drop out of line with the rest, so the row is one layer, not one size.
     private static func spaceBarWindows(in area: CGRect, count: Int) -> [CGRect]? {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        var rows: [String: [CGRect]] = [:]
+        var rows: [Int: [CGRect]] = [:]
         for info in list {
             guard info[kCGWindowOwnerName as String] as? String == "WindowManager",
                   let layer = info[kCGWindowLayer as String] as? Int, (10...18).contains(layer),
@@ -135,7 +137,7 @@ final class MissionControlOverlay {
                   area.contains(CGPoint(x: rect.midX, y: rect.midY)), rect.midY < area.minY + area.height * 0.3,
                   rect.width < area.width / 2, (10...40).contains(rect.height - rect.width * area.height / area.width)
             else { continue }
-            rows["\(layer) \(rect.minY) \(rect.size)", default: []].append(rect)
+            rows[layer, default: []].append(rect)
         }
         return rows.values.filter { $0.count == count }.min { $0[0].minY < $1[0].minY }?.sorted { $0.minX < $1.minX }
     }
